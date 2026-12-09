@@ -23,6 +23,15 @@ simulationData/TestRunResult/*
 testData/均线回归测试/**
 !testData/均线回归测试/baseline/
 !testData/均线回归测试/baseline/.gitkeep
+!testData/均线回归测试/robustness/
+testData/均线回归测试/robustness/*
+!testData/均线回归测试/robustness/.gitkeep
+
+# Paper trading dashboard outputs
+simulationData/均线回归测试/**
+!simulationData/均线回归测试/live/
+simulationData/均线回归测试/live/*
+!simulationData/均线回归测试/live/.gitkeep
 
 # OS files
 Thumbs.db
