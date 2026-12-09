@@ -1,0 +1,7 @@
+# Core backtest engine runs on Python 3.10+ standard library only.
+# Optional dependencies:
+akshare>=1.12.0        # real A-share daily data (--source akshare)
+fastapi>=0.110         # HTTP API (code/api/app.py)
+uvicorn>=0.27          # ASGI server
+pydantic>=2.0
+pytest>=8.0            # tests
