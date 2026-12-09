@@ -96,3 +96,32 @@ class MyStrategy(Strategy):
 - AkShare 使用后复权价格，涨跌停价为近似值；生产环境应存原始价格 + 复权因子。
 - 模拟盘为骨架，未接入实时行情和券商通道。
 - 回测结果不构成投资建议，历史收益不代表未来。
+
+## 第一个策略：均线回归测试（基准策略）
+
+基准策略 `BaselineBuyHoldStrategy` 不做择时：首个信号日后第二个交易日开盘全仓买入 `510300.SH` 沪深300ETF，之后一直持有。它是后续均线回归策略必须跑赢的参照物。
+
+数据来自东方财富日线接口（前复权），缓存于 `testData/均线回归测试/baseline/raw/`；通过 `--cache-file` 读取，避免运行环境的网络限制。
+
+```powershell
+python -m code.run_backtest `
+  --source eastmoney --strategy baseline `
+  --symbols 510300.SH `
+  --start 2023-06-01 --end 2026-12-31 `
+  --initial-cash 1000000 --target-percent 0.999 `
+  --cache-file 'testData/均线回归测试/baseline/raw/510300_eastmoney.json' `
+  --data-dir 'testData/均线回归测试/baseline/MarketDataCache' `
+  --output-dir 'testData/均线回归测试/baseline' `
+  --refresh-data
+```
+
+产物：
+- `trades.csv` — 成交记录（基准策略只有 1 笔买入）
+- `equity.csv` — 逐日账户权益
+- `equity_curve.png` — 收益率曲线图
+- `backtest_report.html` — 完整报告
+- `metrics.json` — 绩效指标
+
+计费说明：ETF 交易免印花税，`BacktestConfig.etf_stamp_exempt=True` 已处理；仍计佣金（万2.5，最低5元）与过户费（0.001%）。
+
+区间说明：数据实际到 2026-12-09（当前最新交易日），因此 2026-12-10 至 12-31 无数据，报告中的结束日期以实际数据为准。

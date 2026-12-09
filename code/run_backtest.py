@@ -18,8 +18,10 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from code.backtest.engine import Engine  # noqa: E402
 from code.common.config import BacktestConfig  # noqa: E402
 from code.data.pipeline.collector import collect_daily, load_market  # noqa: E402
+from code.data.sources.eastmoney_source import EastmoneySource  # noqa: E402
 from code.data.sources.mock_source import DEFAULT_SYMBOLS, MockSource  # noqa: E402
 from code.report.generator import generate_report  # noqa: E402
+from code.strategy.examples.baseline import BaselineBuyHoldStrategy  # noqa: E402
 from code.strategy.examples.dual_ma import DualMaStrategy  # noqa: E402
 
 ENV_DIRS = {"test": "testData", "simulation": "simulationData"}
@@ -28,8 +30,10 @@ ENV_DIRS = {"test": "testData", "simulation": "simulationData"}
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="QuantTrade backtest runner")
     parser.add_argument("--env", choices=sorted(ENV_DIRS), default="test", help="where to read/write run artifacts")
-    parser.add_argument("--source", choices=["mock", "akshare"], default="mock")
-    parser.add_argument("--symbols", nargs="+", default=DEFAULT_SYMBOLS)
+    parser.add_argument("--source", choices=["mock", "akshare", "eastmoney"], default="mock")
+    parser.add_argument("--strategy", choices=["dual_ma", "baseline"], default="dual_ma")
+    parser.add_argument("--symbols", nargs="+", default=None)
+    parser.add_argument("--cache-file", default=None, help="cached Eastmoney JSON payload")
     parser.add_argument("--start", default="2023-01-01")
     parser.add_argument("--end", default="2023-12-31")
     parser.add_argument("--initial-cash", type=float, default=1_000_000.0)
@@ -53,15 +57,21 @@ def main(argv: list[str] | None = None) -> int:
     data_dir = _resolve(args.data_dir, root / "MarketDataCache")
     output_dir = _resolve(args.output_dir, root / "ReportFiles")
 
+    symbols = args.symbols or (
+        ["510300.SH"] if args.strategy == "baseline" or args.source == "eastmoney" else DEFAULT_SYMBOLS
+    )
+
     if args.source == "mock":
-        source = MockSource(symbols=args.symbols)
+        source = MockSource(symbols=symbols)
+    elif args.source == "eastmoney":
+        source = EastmoneySource(payload_path=args.cache_file, symbols=symbols)
     else:
         from code.data.sources.akshare_source import AkShareSource  # noqa: E402
 
         source = AkShareSource()
 
-    collect_daily(source, args.symbols, args.start, args.end, data_dir, refresh=args.refresh_data)
-    market = load_market(data_dir, args.start, args.end, args.symbols)
+    collect_daily(source, symbols, args.start, args.end, data_dir, refresh=args.refresh_data)
+    market = load_market(data_dir, args.start, args.end, symbols)
     if not market:
         print("No market data available.", file=sys.stderr)
         return 1
@@ -73,7 +83,10 @@ def main(argv: list[str] | None = None) -> int:
         data_dir=str(data_dir),
         output_dir=str(output_dir),
     )
-    strategy = DualMaStrategy(fast=args.fast, slow=args.slow, target_percent=args.target_percent)
+    if args.strategy == "baseline":
+        strategy = BaselineBuyHoldStrategy(target_percent=args.target_percent)
+    else:
+        strategy = DualMaStrategy(fast=args.fast, slow=args.slow, target_percent=args.target_percent)
     result = Engine(cfg, market, strategy).run()
     report = generate_report(result, output_dir)
 

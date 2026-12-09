@@ -53,6 +53,12 @@ def board_of(symbol: str) -> str:
     return "MAIN"
 
 
+def is_etf(symbol: str) -> bool:
+    """True for exchange-traded funds (A-share ETF codes)."""
+    code = symbol.split(".")[0]
+    return code.startswith(("51", "52", "56", "58", "15", "16"))
+
+
 def clamp(value: float, low: float, high: float) -> float:
     return max(low, min(value, high))
 

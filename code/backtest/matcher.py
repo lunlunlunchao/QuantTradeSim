@@ -36,7 +36,7 @@ class Matcher:
 
         if order.side == "BUY":
             while quantity > 0:
-                fee = calc_fee("BUY", quantity * price, self.cfg)
+                fee = calc_fee("BUY", quantity * price, self.cfg, order.symbol)
                 if quantity * price + fee <= account.cash + 1e-9:
                     break
                 quantity -= self.cfg.lot_size
@@ -48,7 +48,7 @@ class Matcher:
             if quantity <= 0:
                 return None, "no available shares (T+1)"
 
-        fee = calc_fee(order.side, quantity * price, self.cfg)
+        fee = calc_fee(order.side, quantity * price, self.cfg, order.symbol)
         fill = Fill(
             order_id=order.id,
             symbol=order.symbol,

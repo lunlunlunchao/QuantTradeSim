@@ -19,6 +19,11 @@ simulationData/TestRunResult/*
 !testData/**/.gitkeep
 !simulationData/**/.gitkeep
 
+# Strategy run outputs (e.g. 均线回归测试/baseline)
+testData/均线回归测试/**
+!testData/均线回归测试/baseline/
+!testData/均线回归测试/baseline/.gitkeep
+
 # OS files
 Thumbs.db
 .DS_Store

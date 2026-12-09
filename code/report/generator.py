@@ -42,6 +42,39 @@ def _pct(value: float) -> str:
     return f"{value * 100:.2f}%"
 
 
+def _png_equity(values: list[float], path: Path) -> Path | None:
+    """Save a standalone PNG chart when Pillow is available."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:  # pragma: no cover - optional dependency
+        return None
+
+    width, height = 1000, 420
+    image = Image.new("RGB", (width, height), "white")
+    draw = ImageDraw.Draw(image)
+    low, high = min(values), max(values)
+    span = (high - low) or 1.0
+    left, right, top, bottom = 80, width - 30, 50, height - 50
+
+    draw.text((left, 15), "Equity Curve", fill=(17, 24, 39))
+    for frac in (0.0, 0.5, 1.0):
+        y = bottom - (bottom - top) * frac
+        draw.line([(left, y), (right, y)], fill=(229, 231, 235), width=1)
+        draw.text((5, y - 6), f"{low + span * frac:,.0f}", fill=(107, 114, 128))
+
+    points = []
+    for i, value in enumerate(values):
+        x = left + (right - left) * i / max(1, len(values) - 1)
+        y = bottom - (bottom - top) * (value - low) / span
+        points.append((int(x), int(y)))
+    if len(points) > 1:
+        draw.line(points, fill=(37, 99, 235), width=2)
+
+    draw.text((left, height - 28), values and f"start: {values[0]:,.0f}   end: {values[-1]:,.0f}", fill=(107, 114, 128))
+    image.save(path)
+    return path
+
+
 METRIC_LABELS = {
     "start": "起始日期",
     "end": "结束日期",
@@ -107,7 +140,9 @@ def generate_report(result: BacktestResult, out_dir: str | os.PathLike[str]) -> 
         for f in result.fills[:100]
     )
 
-    curve = _svg_equity([r.equity for r in result.equity_curve])
+    equity_values = [r.equity for r in result.equity_curve]
+    curve = _svg_equity(equity_values)
+    chart_png = _png_equity(equity_values, target / "equity_curve.png")
     params = html.escape(json.dumps(result.params, ensure_ascii=False))
 
     document = f"""<!DOCTYPE html>

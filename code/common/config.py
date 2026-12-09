@@ -16,6 +16,7 @@ class BacktestConfig:
     commission_rate: float = 0.00025   # 万2.5
     min_commission: float = 5.0        # 最低5元
     stamp_duty_rate: float = 0.0005    # 卖出印花税 0.05%
+    etf_stamp_exempt: bool = True      # ETF 交易免印花税
     transfer_fee_rate: float = 0.00001 # 过户费 0.001%
     slippage_bp: float = 5.0           # 5 basis points
 
